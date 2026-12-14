@@ -1,0 +1,86 @@
+name: release
+# Publish a GitHub release (Releases > Draft a new release > Publish) and this
+# workflow builds Windows + macOS + Linux and attaches them to it.
+# Run manually (Actions > release > Run workflow) to just get the builds as artifacts.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GOFLAGS: -mod=mod
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.24'}
+      - name: Build tacscan.exe
+        env: {GOOS: windows, GOARCH: amd64, CGO_ENABLED: '0'}
+        run: go build -trimpath -ldflags "-H=windowsgui -s -w" -o tacscan.exe ./cmd/tacscan
+      - uses: actions/upload-artifact@v4
+        with: {name: tacscan-windows, path: tacscan.exe}
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.24'}
+      - name: Build Tac-Scan.app (universal)
+        run: |
+          set -e
+          APP="dist/Tac-Scan.app"
+          mkdir -p "$APP/Contents/MacOS"
+          CGO_ENABLED=1 GOARCH=arm64 go build -ldflags "-s -w" -o dist/ts-arm64 ./cmd/tacscan
+          CGO_ENABLED=1 GOARCH=amd64 go build -ldflags "-s -w" -o dist/ts-amd64 ./cmd/tacscan
+          lipo -create -output "$APP/Contents/MacOS/tacscan" dist/ts-arm64 dist/ts-amd64
+          cat > "$APP/Contents/Info.plist" <<'PL'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleExecutable</key><string>tacscan</string>
+          <key>CFBundleIdentifier</key><string>local.tacscan</string>
+          <key>CFBundleName</key><string>Tac-Scan</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleVersion</key><string>1</string>
+          <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PL
+          codesign --force --deep -s - "$APP"
+          cd dist && zip -qry ../TacScan-mac.zip "Tac-Scan.app"
+      - uses: actions/upload-artifact@v4
+        with: {name: tacscan-mac, path: TacScan-mac.zip}
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: '1.24'}
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev xorg-dev libasound2-dev
+      - name: Build tacscan (linux/amd64, SteamOS compatible)
+        env: {GOOS: linux, GOARCH: amd64, CGO_ENABLED: '1'}
+        run: |
+          go build -trimpath -ldflags "-s -w" -o tacscan ./cmd/tacscan
+          tar -czf TacScan-linux.tar.gz tacscan
+      - uses: actions/upload-artifact@v4
+        with: {name: tacscan-linux, path: TacScan-linux.tar.gz}
+
+  publish:
+    if: github.event_name == 'release'
+    needs: [windows, mac, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true}
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" out/tacscan.exe out/TacScan-mac.zip out/TacScan-linux.tar.gz --clobber --repo "${{ github.repository }}"
