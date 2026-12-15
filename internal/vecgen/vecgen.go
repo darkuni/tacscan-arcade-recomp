@@ -29,6 +29,10 @@ const (
 // Gen holds the sine table PROM.
 type Gen struct {
 	sin []byte // 1K, every other byte used
+	// Skip, when set, is asked about every symbol to be drawn (its offset
+	// in the symbol list, raw position and vector list); true leaves it
+	// out of the picture. The beam timing is unchanged.
+	Skip func(off int, x, y, vec uint16) bool
 }
 
 // New makes a generator from the PROM region (sine table at $000).
@@ -88,7 +92,10 @@ func (v *Gen) Frame(vram []byte, out []vecrender.Segment, flipY bool) ([]vecrend
 		symAngle |= uint16(rd(&sym)&3) << 8
 		scale := uint16(rd(&sym))
 		budget -= 10 * u51VCL
+		symOff := int(sym-10) & 0xfff
 		if draw&1 != 0 {
+			skip := v.Skip != nil && v.Skip(symOff, curx&0x7ff, cury&0x7ff, vec)
+			mark := len(pts)
 			x, y, clipped := adjust(curx, cury)
 			if !clipped {
 				add(x, y, 0, 0, 0, false)
@@ -138,6 +145,9 @@ func (v *Gen) Frame(vram []byte, out []vecrender.Segment, flipY bool) ([]vecrend
 				if attrib&0x80 != 0 {
 					break
 				}
+			}
+			if skip {
+				pts = pts[:mark]
 			}
 		}
 		if draw&0x80 != 0 {

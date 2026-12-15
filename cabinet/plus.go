@@ -47,7 +47,14 @@ type plus struct {
 	achEb       *ebiten.Image
 	hide        bool
 	frames      int
+	panelsOn    bool // the panels were drawn last frame
 }
+
+// The game's score and reserve-ship read-outs sit in fixed slots of the
+// symbol list: player 1's score $00a-$046, player 2's $050-$096, the
+// reserve counts $0a0-$0d2. While the panels show them, the tube leaves
+// them out.
+const hudFirst, hudLast = 0x00a, 0x0d2
 
 func statsFile() string {
 	d, err := os.UserConfigDir()
@@ -63,6 +70,9 @@ func (g *Cabinet) initPlus() {
 		g.tr.Load(f)
 	}
 	g.ach = achieve.New(achievementGame, achievementList, audio.CurrentContext())
+	g.b.Gen.Skip = func(off int, _, _, _ uint16) bool {
+		return g.panelsOn && g.tr.Active && off >= hudFirst && off <= hudLast
+	}
 }
 
 func (g *Cabinet) saveStats() {
@@ -117,7 +127,8 @@ func (g *Cabinet) updatePlus() {
 // edge, gw its width) and the achievement pop-up over the tube.
 func (g *Cabinet) drawPlus(screen *ebiten.Image, x, y, gw, gh int) {
 	w, h := screen.Bounds().Dx(), screen.Bounds().Dy()
-	if !g.hide && x >= 80 {
+	g.panelsOn = !g.hide && x >= 80
+	if g.panelsOn {
 		if g.left == nil {
 			g.left = image.NewRGBA(image.Rect(0, 0, stats.PanelW, stats.PanelH))
 			g.right = image.NewRGBA(image.Rect(0, 0, stats.PanelW, stats.PanelH))

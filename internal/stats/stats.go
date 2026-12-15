@@ -172,7 +172,7 @@ func (t *Tracker) Load(file string) {
 // ---- panels ----
 
 // PanelW x PanelH is the size each side panel is drawn at, before scaling.
-const PanelW, PanelH = 120, 150
+const PanelW, PanelH = 120, 170
 
 var (
 	colLabel = color.RGBA{90, 150, 255, 255}
@@ -200,6 +200,9 @@ func DrawLeft(dst *image.RGBA, t *Tracker) {
 		DrawText(dst, PanelW-4-TextWidth(value, 1), y, value, c, 1)
 		y += 7
 	}
+	DrawText(dst, x, y, "SCORE", colLabel, 1)
+	DrawText(dst, x, y+7, num(t.Score()), colValue, 2)
+	y += 21
 	DrawText(dst, x, y, "THIS GAME", colHot, 1)
 	y += 9
 	DrawText(dst, x, y, "WAVES CLEARED", colLabel, 1)
@@ -235,10 +238,12 @@ func DrawRight(dst *image.RGBA, t *Tracker) {
 		DrawText(dst, PanelW-4-TextWidth(value, 1), y, value, c, 1)
 		y += 7
 	}
+	DrawText(dst, x, y, "HIGH SCORE", colLabel, 1)
+	DrawText(dst, x, y+7, num(a.BestScore), colHot, 2)
+	y += 21
 	DrawText(dst, x, y, "ALL TIME", colHot, 1)
 	y += 9
 	line("GAMES", num(a.Games), colValue)
-	line("BEST SCORE", num(a.BestScore), colHot)
 	line("WAVES CLEARED", num(a.Waves), colValue)
 	line("MOST IN A GAME", num(a.BestWaves), colHot)
 	line("CLEAN WAVES", num(a.Clean), colValue)

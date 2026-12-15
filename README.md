@@ -31,6 +31,8 @@ right bumper = menu, hold Select + Start to quit.
 
 The upright tube leaves black space beside it on a widescreen display; Tac/Scan+ fills it with statistics:
 
+- **Score:** the score moves off the tube into the left panel during play, and the high score sits at the top
+  of the right one. With the panels off (P), the game's own read-outs come back.
 - **This game:** waves cleared, waves cleared without losing a ship, hits, the best single hit (a cleared wave's
   bonus counts), the biggest squadron and ships lost.
 - **This wave:** hits, ships in formation and in reserve.
