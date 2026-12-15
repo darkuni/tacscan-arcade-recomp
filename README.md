@@ -20,11 +20,28 @@ Put `tacscan.zip` (MAME `tacscan` set) next to the program. Files are matched by
 | 1 / 2 | Start |
 | 5 | Coin |
 | R | Reverse spinner |
+| P | Tac/Scan+ panels on / off |
 | Esc / Tab | Settings menu (pauses, releases mouse) |
 | F2 / F3 / F11 | Look preset / FPS / full screen |
 
 **Gamepad:** left stick or D-pad = spinner, A / RT = fire, B / LT = button 2, Start = start, Select = coin,
 right bumper = menu, hold Select + Start to quit.
+
+## Tac/Scan+ panels and achievements
+
+The upright tube leaves black space beside it on a widescreen display; Tac/Scan+ fills it with statistics:
+
+- **This game:** waves cleared, waves cleared without losing a ship, hits, the best single hit (a cleared wave's
+  bonus counts), the biggest squadron and ships lost.
+- **This wave:** hits, ships in formation and in reserve.
+- **All time:** games, best score, waves, most in a game, clean waves, hits, best hit, biggest squadron, ships lost.
+  Saved in `stats.json` beside the settings.
+
+The counts come from the game's RAM: the score, the formation and reserve, and the byte that marks a cleared wave's
+bonus.
+
+Eight MonroeWorld achievements: the first hit; clear a wave, 5 waves and 10 waves in one game; clear a wave without
+losing a ship; 10,000, 50,000 and 100,000 points. Progress is shared with MonroeWorld's Arcade++.
 
 ## DIP switches
 

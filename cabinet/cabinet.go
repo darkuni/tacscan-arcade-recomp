@@ -64,6 +64,8 @@ type Cabinet struct {
 	ownFS    bool
 
 	hi *hiscore.Table // the high-score table, kept between sessions
+
+	plus // Tac/Scan+: stats panels and achievements
 }
 
 // Name is the game's title; ROMZip the MAME set it needs.
@@ -135,6 +137,7 @@ func New(opt Options) (*Cabinet, error) {
 			hiscore.Region{Mem: mem, Off: 0x344, Len: 0x0f, Start: 0x4d, End: 0x48},
 			hiscore.Region{Mem: mem, Off: 0x395, Len: 0x0f, Start: 0x02, End: 0x00})
 	}
+	g.initPlus()
 	g.applySettings()
 	return g, nil
 }
@@ -146,6 +149,7 @@ func (g *Cabinet) Fullscreen() bool { return g.set.Fullscreen }
 func (g *Cabinet) Close() {
 	g.setCapture(false)
 	g.audio.close()
+	g.saveStats()
 }
 
 // endGame is a PCB reset: the game starts again from its title screen.
@@ -242,6 +246,10 @@ func (g *Cabinet) Update() error {
 		g.applySettings()
 		g.say("LOOK: " + g.set.look())
 	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyP) {
+		g.hide = !g.hide
+		g.say("TAC/SCAN+ PANELS: " + onOff(!g.hide))
+	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyR) {
 		g.set.InvertY = !g.set.InvertY
 		g.applySettings()
@@ -298,6 +306,7 @@ func (g *Cabinet) Update() error {
 
 	g.b.RunCycles(board.CPUHz / tps)
 	g.hi.Frame()
+	g.updatePlus()
 	g.samples = g.b.Snd.TakeSamples(g.samples[:0])
 	g.audio.push(g.samples)
 	return nil
@@ -349,6 +358,7 @@ func (g *Cabinet) Draw(screen *ebiten.Image) {
 		g.gpu.Draw(screen, float64(x), float64(y), gw, gh, g.frame, true)
 		g.gpu.P = p
 	}
+	g.drawPlus(screen, x, y, gw, gh)
 	if g.showFPS {
 		ebitenutil.DebugPrintAt(screen, fmt.Sprintf("FPS %.0f  TPS %.0f  strokes %d", ebiten.ActualFPS(), ebiten.ActualTPS(), len(g.strokes)), x+10, y+gh-20)
 	}
